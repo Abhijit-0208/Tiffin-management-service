@@ -116,6 +116,30 @@ In the ECS backend task definition, set `DATABASE_URL` to the managed PostgreSQL
 
 `NEXT_PUBLIC_API_URL` is embedded in the frontend at build time; rebuild the frontend image when its public API URL changes. Run `npx prisma migrate deploy` once as an ECS task using the backend image before deploying a version that requires new migrations. The existing `backend/apps/*/Dockerfile` files are for the separate microservices, not this unified backend image.
 
+## ☁️ EC2 Test Deployment with Docker Compose
+
+1. Install Docker Engine and the Docker Compose plugin on the EC2 instance. Clone this repository and run the following commands from its root.
+2. In the EC2 security group, allow inbound TCP ports **3000** and **3001** only from your testing IP. Do not open port **5432**; PostgreSQL is only needed inside Compose and is bound to the instance's loopback interface.
+3. Create a `.env` file next to `docker-compose.yml` containing the instance's public IPv4 address (no scheme or port):
+
+   ```dotenv
+   EC2_PUBLIC_IP=203.0.113.10
+   ```
+
+4. Build and start the services:
+
+   ```bash
+   docker compose up -d --build
+   ```
+
+5. This project does not include Prisma migration files. Create the test database tables from the current schema:
+
+   ```bash
+   docker compose exec backend npm run prisma:push
+   ```
+
+Open `http://<EC2_PUBLIC_IP>:3000` to use the app or `http://<EC2_PUBLIC_IP>:3001/api/docs` for the API docs. The public API URL is compiled into the frontend image, so update `.env` and rebuild with `docker compose up -d --build` if the public IP changes. This setup is for testing over HTTP; use HTTPS and stronger secrets before exposing a production deployment.
+
 ---
 
 ## 🧪 Testing After Deployment
