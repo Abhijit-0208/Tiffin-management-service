@@ -5,5 +5,7 @@ dist
 .env.*
 !.env.example
 coverage
+test
+**/*.spec.ts
 **/*.e2e-spec.ts
 npm-debug.log*
