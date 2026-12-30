@@ -124,9 +124,13 @@ In the ECS backend task definition, set `DATABASE_URL` to the managed PostgreSQL
 
    ```dotenv
    EC2_PUBLIC_IP=203.0.113.10
+   JWT_SECRET=replace-with-a-unique-random-secret
+   JWT_REFRESH_SECRET=replace-with-a-different-unique-random-secret
    ```
 
-4. Build and start the services:
+   Use different, randomly generated values for the two JWT secrets. Keep `.env` private and do not commit it.
+
+4. Build and start the services (or recreate them after changing `.env`):
 
    ```bash
    docker compose up -d --build
