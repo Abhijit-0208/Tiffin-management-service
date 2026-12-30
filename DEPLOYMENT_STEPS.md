@@ -86,6 +86,38 @@ curl https://tiffin-management-system-4uoa.onrender.com/dashboard/health
 
 ---
 
+## ☁️ AWS ECS Container Images
+
+The root `backend/Dockerfile` builds the unified NestJS API on port 3001. The `frontend/Dockerfile` builds the Next.js app on port 3000. Build from the repository root so each Docker build uses its project directory as the context:
+
+```powershell
+$AWS_REGION = "ap-south-1"
+$AWS_ACCOUNT_ID = "<your-12-digit-account-id>"
+$ECR_REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+$API_URL = "https://<your-public-api-domain>"
+
+# Create each ECR repository once, if it does not already exist.
+aws ecr create-repository --repository-name tiffin-backend --region $AWS_REGION
+aws ecr create-repository --repository-name tiffin-frontend --region $AWS_REGION
+
+aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $ECR_REGISTRY
+
+$BACKEND_IMAGE = "${ECR_REGISTRY}/tiffin-backend:latest"
+$FRONTEND_IMAGE = "${ECR_REGISTRY}/tiffin-frontend:latest"
+
+docker build -t $BACKEND_IMAGE -f backend\Dockerfile backend
+docker build --build-arg NEXT_PUBLIC_API_URL=$API_URL -t $FRONTEND_IMAGE -f frontend\Dockerfile frontend
+
+docker push $BACKEND_IMAGE
+docker push $FRONTEND_IMAGE
+```
+
+In the ECS backend task definition, set `DATABASE_URL` to the managed PostgreSQL connection string and store it (along with JWT secrets) in AWS Secrets Manager or Systems Manager Parameter Store. Set `FRONTEND_URL` to the frontend's public URL. Allow inbound database connections only from the ECS task security group.
+
+`NEXT_PUBLIC_API_URL` is embedded in the frontend at build time; rebuild the frontend image when its public API URL changes. Run `npx prisma migrate deploy` once as an ECS task using the backend image before deploying a version that requires new migrations. The existing `backend/apps/*/Dockerfile` files are for the separate microservices, not this unified backend image.
+
+---
+
 ## 🧪 Testing After Deployment
 
 ### Quick Test (Windows):
